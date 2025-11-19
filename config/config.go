@@ -1,0 +1,64 @@
+package config
+
+import (
+	"os"
+
+	"github.com/joho/godotenv"
+)
+
+type Config struct {
+	ServerPort string
+	DBHost     string
+	DBPort     string
+	DBUser     string
+	DBPassword string
+	DBName     string
+	DBType     string // "postgres" or "sqlite"
+	MQTTBroker string
+	MQTTPort   string
+	MQTTUser   string
+	MQTTPass   string
+	MQTTClientID string
+}
+
+func LoadConfig() *Config {
+	// Load .env file if exists
+	godotenv.Load()
+
+	config := &Config{
+		ServerPort:   getEnv("SERVER_PORT", "8080"),
+		DBHost:       getEnv("DB_HOST", "localhost"),
+		DBPort:       getEnv("DB_PORT", "5432"),
+		DBUser:       getEnv("DB_USER", "postgres"),
+		DBPassword:   getEnv("DB_PASSWORD", "postgres"),
+		DBName:       getEnv("DB_NAME", "aquarium_db"),
+		DBType:       getEnv("DB_TYPE", "postgres"),
+		MQTTBroker:   getEnv("MQTT_BROKER", "localhost"),
+		MQTTPort:     getEnv("MQTT_PORT", "1883"),
+		MQTTUser:     getEnv("MQTT_USER", ""),
+		MQTTPass:     getEnv("MQTT_PASS", ""),
+		MQTTClientID: getEnv("MQTT_CLIENT_ID", "aquarium-backend"),
+	}
+
+	return config
+}
+
+func getEnv(key, defaultValue string) string {
+	value := os.Getenv(key)
+	if value == "" {
+		return defaultValue
+	}
+	return value
+}
+
+func (c *Config) GetDSN() string {
+	if c.DBType == "sqlite" {
+		return c.DBName + ".db"
+	}
+	return "host=" + c.DBHost + " user=" + c.DBUser + " password=" + c.DBPassword + " dbname=" + c.DBName + " port=" + c.DBPort + " sslmode=disable"
+}
+
+func (c *Config) GetMQTTBrokerURL() string {
+	return "tcp://" + c.MQTTBroker + ":" + c.MQTTPort
+}
+
