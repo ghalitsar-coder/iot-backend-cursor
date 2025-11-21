@@ -19,12 +19,15 @@ type Config struct {
 	MQTTUser   string
 	MQTTPass   string
 	MQTTClientID string
+	DemoMode   bool   // Enable demo mode (no real MQTT connection)
 }
 
 func LoadConfig() *Config {
 	// Load .env file if exists
 	godotenv.Load()
 
+	demoMode := getEnv("DEMO_MODE", "false") == "true"
+	
 	config := &Config{
 		ServerPort:   getEnv("SERVER_PORT", "8080"),
 		DBHost:       getEnv("DB_HOST", "localhost"),
@@ -32,12 +35,13 @@ func LoadConfig() *Config {
 		DBUser:       getEnv("DB_USER", "postgres"),
 		DBPassword:   getEnv("DB_PASSWORD", "postgres"),
 		DBName:       getEnv("DB_NAME", "aquarium_db"),
-		DBType:       getEnv("DB_TYPE", "postgres"),
+		DBType:       getEnv("DB_TYPE", "sqlite"), // Default to sqlite for demo
 		MQTTBroker:   getEnv("MQTT_BROKER", "localhost"),
 		MQTTPort:     getEnv("MQTT_PORT", "1883"),
 		MQTTUser:     getEnv("MQTT_USER", ""),
 		MQTTPass:     getEnv("MQTT_PASS", ""),
 		MQTTClientID: getEnv("MQTT_CLIENT_ID", "aquarium-backend"),
+		DemoMode:     demoMode,
 	}
 
 	return config

@@ -17,8 +17,13 @@ func main() {
 	// Initialize database
 	database.InitDB(cfg)
 
-	// Initialize MQTT client
-	mqtt.InitMQTT(cfg)
+	// Initialize MQTT client (or mock if demo mode)
+	if cfg.DemoMode {
+		mqtt.InitMockMQTT()
+		log.Println("Running in DEMO MODE - No MQTT broker required")
+	} else {
+		mqtt.InitMQTT(cfg)
+	}
 
 	// Initialize scheduler
 	scheduler.InitScheduler()

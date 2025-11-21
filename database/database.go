@@ -6,8 +6,8 @@ import (
 	"iot-backend-cursor/config"
 	"iot-backend-cursor/models"
 
+	"github.com/glebarez/sqlite"
 	"gorm.io/driver/postgres"
-	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )

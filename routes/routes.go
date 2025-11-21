@@ -17,6 +17,17 @@ func SetupRoutes() *gin.Engine {
 	config.AllowHeaders = []string{"Origin", "Content-Type", "Accept", "Authorization"}
 	r.Use(cors.New(config))
 
+	// Documentation routes (serve before API routes)
+	r.GET("/docs", func(c *gin.Context) {
+		c.Header("Content-Type", "text/html; charset=utf-8")
+		c.File("./swagger-ui.html")
+	})
+	r.GET("/openapi.yaml", handlers.ServeOpenAPIYAML)
+	r.GET("/openapi.json", handlers.ServeOpenAPIJSON)
+	r.GET("/", func(c *gin.Context) {
+		c.Redirect(302, "/docs")
+	})
+
 	// API routes
 	api := r.Group("/api/v1")
 	{
@@ -51,6 +62,10 @@ func SetupRoutes() *gin.Engine {
 		// Stock routes
 		api.GET("/stock", handlers.GetStock)
 		api.PUT("/stock", handlers.UpdateStock)
+
+		// Demo routes
+		api.POST("/demo/seed", handlers.SeedDemoData)
+		api.POST("/demo/clear", handlers.ClearDemoData)
 	}
 
 	return r

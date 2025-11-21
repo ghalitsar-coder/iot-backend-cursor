@@ -185,6 +185,10 @@ func handleDeviceReport(payload []byte) {
 }
 
 func PublishFeederCommand(dose int) error {
+	if MockMode {
+		return MockPublishFeederCommand(dose)
+	}
+
 	command := FeederCommand{
 		Action: "FEED",
 		Dose:   dose,
@@ -207,6 +211,10 @@ func PublishFeederCommand(dose int) error {
 }
 
 func PublishUVCommand(state string, durationSec int) error {
+	if MockMode {
+		return MockPublishUVCommand(state, durationSec)
+	}
+
 	command := UVCommand{
 		State:       state,
 		DurationSec: durationSec,

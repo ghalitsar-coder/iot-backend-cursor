@@ -52,6 +52,21 @@ Edit file `.env` untuk mengatur konfigurasi:
 - **MQTT Broker**: Alamat dan port MQTT broker
 - **Server Port**: Port untuk REST API (default: 8080)
 
+## API Documentation
+
+Dokumentasi API lengkap menggunakan **OpenAPI 3.1.0** tersedia di:
+
+- **`openapi.yaml`** - Spesifikasi OpenAPI lengkap
+- **`swagger-ui.html`** - Swagger UI untuk preview dan testing
+
+### Cara Menggunakan Dokumentasi
+
+1. **Swagger UI (Lokal)**: Buka `swagger-ui.html` di browser
+2. **Swagger Editor (Online)**: https://editor.swagger.io/ - Copy paste `openapi.yaml`
+3. **Redoc (Online)**: https://redocly.github.io/redoc/ - Upload `openapi.yaml`
+
+Lihat `docs/README.md` untuk panduan lengkap.
+
 ## API Endpoints
 
 ### Dashboard
