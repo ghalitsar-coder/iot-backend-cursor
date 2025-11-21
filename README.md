@@ -89,6 +89,7 @@ Lihat `docs/README.md` untuk panduan lengkap.
 - `PUT /api/v1/uv/schedules/:id` - Update UV schedule
 - `DELETE /api/v1/uv/schedules/:id` - Delete UV schedule
 - `POST /api/v1/uv/manual` - Trigger manual UV (with duration)
+- `POST /api/v1/uv/manual/stop` - Stop running manual UV override
 - `GET /api/v1/uv/status` - Get current UV status
 
 ### History

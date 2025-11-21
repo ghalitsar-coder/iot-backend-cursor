@@ -145,18 +145,14 @@ func checkUVSchedules(dayName string, currentHour, currentMinute int) {
 		}
 
 		if isWithinRange {
-			// Check if UV is already ON from schedule
-			var uvStatus models.DeviceStatus
-			if err := database.DB.Where("device_type = ?", "UV").First(&uvStatus).Error; err == nil {
-				if uvStatus.Status == "ON" {
-					// Check if it's from a schedule (not manual)
-					var runningSchedule models.ActionHistory
-					if database.DB.Where("device_type = ? AND trigger_source = ? AND status = ?", "UV", "SCHEDULE", "RUNNING").
-						Order("start_time DESC").
-						First(&runningSchedule).Error == nil {
-						log.Printf("UV already ON from schedule")
-						continue
-					}
+			// Check if there is already a running schedule action
+			var runningSchedule models.ActionHistory
+			if err := database.DB.Where("device_type = ? AND trigger_source = ? AND status = ?", "UV", "SCHEDULE", "RUNNING").
+				Order("start_time DESC").
+				First(&runningSchedule).Error; err == nil {
+				if runningSchedule.EndTime != nil && time.Now().Before(*runningSchedule.EndTime) {
+					log.Printf("UV schedule already running (action ID %d)", runningSchedule.ID)
+					continue
 				}
 			}
 
@@ -199,28 +195,33 @@ func checkUVSchedules(dayName string, currentHour, currentMinute int) {
 				continue
 			}
 
+			// Update device status locally (useful in demo mode)
+			database.DB.Model(&models.DeviceStatus{}).Where("device_type = ?", "UV").Updates(map[string]interface{}{
+				"status":       "ON",
+				"remaining":    0,
+				"last_updated": time.Now(),
+			})
+
 			log.Printf("Triggered UV schedule: Day=%s, Start=%s, End=%s", schedule.DayName, schedule.StartTime, schedule.EndTime)
 		} else {
-			// Check if we need to turn OFF UV (outside schedule range)
-			var uvStatus models.DeviceStatus
-			if err := database.DB.Where("device_type = ?", "UV").First(&uvStatus).Error; err == nil {
-				if uvStatus.Status == "ON" {
-					// Check if it's from a schedule
-					var runningSchedule models.ActionHistory
-					if database.DB.Where("device_type = ? AND trigger_source = ? AND status = ?", "UV", "SCHEDULE", "RUNNING").
-						Order("start_time DESC").
-						First(&runningSchedule).Error == nil {
-						// Turn OFF UV
-						if err := mqtt.PublishUVCommand("OFF", 0); err != nil {
-							log.Printf("Error turning OFF UV: %v", err)
-						} else {
-							runningSchedule.Status = "SUCCESS"
-							now := time.Now()
-							runningSchedule.EndTime = &now
-							database.DB.Save(&runningSchedule)
-							log.Printf("Turned OFF UV (outside schedule)")
-						}
-					}
+			// Outside schedule range, ensure UV is turned off if a schedule action is running
+			var runningSchedule models.ActionHistory
+			if database.DB.Where("device_type = ? AND trigger_source = ? AND status = ?", "UV", "SCHEDULE", "RUNNING").
+				Order("start_time DESC").
+				First(&runningSchedule).Error == nil {
+				if err := mqtt.PublishUVCommand("OFF", 0); err != nil {
+					log.Printf("Error turning OFF UV: %v", err)
+				} else {
+					runningSchedule.Status = "SUCCESS"
+					now := time.Now()
+					runningSchedule.EndTime = &now
+					database.DB.Save(&runningSchedule)
+					database.DB.Model(&models.DeviceStatus{}).Where("device_type = ?", "UV").Updates(map[string]interface{}{
+						"status":       "OFF",
+						"remaining":    0,
+						"last_updated": now,
+					})
+					log.Printf("Turned OFF UV (outside schedule)")
 				}
 			}
 		}

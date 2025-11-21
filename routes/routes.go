@@ -53,6 +53,7 @@ func SetupRoutes() *gin.Engine {
 			uv.PUT("/schedules/:id", handlers.UpdateUVSchedule)
 			uv.DELETE("/schedules/:id", handlers.DeleteUVSchedule)
 			uv.POST("/manual", handlers.ManualUV)
+			uv.POST("/manual/stop", handlers.StopManualUV)
 			uv.GET("/status", handlers.GetUVStatus)
 		}
 

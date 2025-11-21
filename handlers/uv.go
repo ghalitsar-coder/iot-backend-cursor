@@ -123,6 +123,46 @@ func ManualUV(c *gin.Context) {
 	})
 }
 
+// StopManualUV stops the currently running manual UV
+func StopManualUV(c *gin.Context) {
+	// Find running manual UV action
+	var action models.ActionHistory
+	err := database.DB.Where("device_type = ? AND trigger_source = ? AND status = ?", "UV", "MANUAL", "RUNNING").
+		Order("start_time DESC").
+		First(&action).Error
+
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "No running manual UV found"})
+		return
+	}
+
+	// Publish MQTT command to turn off UV
+	if err := mqtt.PublishUVCommand("OFF", 0); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send stop command to device"})
+		return
+	}
+
+	now := time.Now()
+	action.EndTime = &now
+	action.Status = "OVERRIDDEN"
+	database.DB.Save(&action)
+
+	// Update device status
+	var deviceStatus models.DeviceStatus
+	if err := database.DB.Where("device_type = ?", "UV").First(&deviceStatus).Error; err == nil {
+		deviceStatus.Status = "OFF"
+		deviceStatus.Remaining = 0
+		deviceStatus.LastUpdated = now
+		database.DB.Save(&deviceStatus)
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":   "Manual UV stopped",
+		"action_id": action.ID,
+		"stopped_at": now.Format(time.RFC3339),
+	})
+}
+
 // GetUVStatus returns current UV status
 func GetUVStatus(c *gin.Context) {
 	var status models.DeviceStatus
