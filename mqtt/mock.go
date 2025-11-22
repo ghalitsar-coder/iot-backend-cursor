@@ -43,11 +43,8 @@ func InitMockMQTT() {
 func MockPublishFeederCommand(dose int) error {
 	log.Printf("[MOCK] Published feeder command: dose=%d", dose)
 
-	// Simulate device processing
+	// Simulate device processing (instant - no delay)
 	go func() {
-		// Wait 2 seconds to simulate device processing
-		time.Sleep(2 * time.Second)
-
 		// Update feeder status to DISPENSING
 		var deviceStatus models.DeviceStatus
 		if err := database.DB.Where("device_type = ?", "FEEDER").First(&deviceStatus).Error; err == nil {
@@ -56,10 +53,7 @@ func MockPublishFeederCommand(dose int) error {
 			database.DB.Save(&deviceStatus)
 		}
 
-		// Wait another 3 seconds to simulate feeding process
-		time.Sleep(3 * time.Second)
-
-		// Update feeder status back to IDLE
+		// Update feeder status back to IDLE (instant)
 		if err := database.DB.Where("device_type = ?", "FEEDER").First(&deviceStatus).Error; err == nil {
 			deviceStatus.Status = "IDLE"
 			deviceStatus.LastUpdated = time.Now()
@@ -188,4 +182,3 @@ func MockPublishUVCommand(state string, durationSec int) error {
 
 	return nil
 }
-

@@ -123,16 +123,16 @@ func ManualUV(c *gin.Context) {
 	})
 }
 
-// StopManualUV stops the currently running manual UV
+// StopManualUV stops any currently running UV (manual or schedule)
 func StopManualUV(c *gin.Context) {
-	// Find running manual UV action
+	// Find any running UV action (manual or schedule)
 	var action models.ActionHistory
-	err := database.DB.Where("device_type = ? AND trigger_source = ? AND status = ?", "UV", "MANUAL", "RUNNING").
+	err := database.DB.Where("device_type = ? AND status = ?", "UV", "RUNNING").
 		Order("start_time DESC").
 		First(&action).Error
 
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "No running manual UV found"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "No running UV found"})
 		return
 	}
 
@@ -144,7 +144,7 @@ func StopManualUV(c *gin.Context) {
 
 	now := time.Now()
 	action.EndTime = &now
-	action.Status = "OVERRIDDEN"
+	action.Status = "STOPPED"
 	database.DB.Save(&action)
 
 	// Update device status
@@ -157,9 +157,10 @@ func StopManualUV(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"message":   "Manual UV stopped",
-		"action_id": action.ID,
-		"stopped_at": now.Format(time.RFC3339),
+		"message":        "UV stopped successfully",
+		"action_id":      action.ID,
+		"trigger_source": action.TriggerSource,
+		"stopped_at":     now.Format(time.RFC3339),
 	})
 }
 
@@ -178,9 +179,9 @@ func GetUVStatus(c *gin.Context) {
 		First(&manualUV).Error == nil
 
 	response := gin.H{
-		"state":        status.Status,
-		"remaining":    status.Remaining,
-		"last_updated": status.LastUpdated,
+		"state":         status.Status,
+		"remaining":     status.Remaining,
+		"last_updated":  status.LastUpdated,
 		"manual_active": hasManual,
 	}
 
@@ -190,4 +191,3 @@ func GetUVStatus(c *gin.Context) {
 
 	c.JSON(http.StatusOK, response)
 }
-

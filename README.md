@@ -79,7 +79,7 @@ Lihat `docs/README.md` untuk panduan lengkap.
 - `POST /api/v1/feeder/schedules` - Create new feeding schedule
 - `PUT /api/v1/feeder/schedules/:id` - Update feeding schedule
 - `DELETE /api/v1/feeder/schedules/:id` - Delete feeding schedule
-- `POST /api/v1/feeder/manual` - Trigger manual feed
+- `POST /api/v1/feeder/manual` - Trigger manual feed (support `amount_gram`, default 10g)
 - `GET /api/v1/feeder/last-feed` - Get last feed information
 
 ### UV Sterilizer

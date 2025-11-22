@@ -8,6 +8,7 @@ import (
 	"iot-backend-cursor/database"
 	"iot-backend-cursor/models"
 	"iot-backend-cursor/mqtt"
+	"iot-backend-cursor/utils"
 
 	"github.com/robfig/cron/v3"
 )
@@ -16,10 +17,10 @@ var Cron *cron.Cron
 
 func InitScheduler() {
 	Cron = cron.New(cron.WithSeconds())
-	
+
 	// Run every minute
 	Cron.AddFunc("0 * * * * *", checkSchedules)
-	
+
 	Cron.Start()
 	log.Println("Scheduler started")
 }
@@ -51,7 +52,7 @@ func checkFeederSchedules(dayName, timeStr string) {
 		// Check if we already processed this schedule today (within the last minute)
 		now := time.Now()
 		oneMinuteAgo := now.Add(-1 * time.Minute)
-		
+
 		var existingAction models.ActionHistory
 		err := database.DB.Where("device_type = ? AND trigger_source = ? AND status IN ?",
 			"FEEDER", "SCHEDULE", []string{"PENDING", "RUNNING", "SUCCESS"}).
@@ -77,8 +78,10 @@ func checkFeederSchedules(dayName, timeStr string) {
 			continue
 		}
 
+		doses := utils.CalculateFeedDoses(schedule.AmountGram)
+
 		// Publish MQTT command
-		if err := mqtt.PublishFeederCommand(1); err != nil {
+		if err := mqtt.PublishFeederCommand(doses); err != nil {
 			log.Printf("Error publishing feeder command: %v", err)
 			action.Status = "FAILED"
 			database.DB.Save(&action)
@@ -232,4 +235,3 @@ func parseTime(timeStr string) (hour, minute int, err error) {
 	_, err = fmt.Sscanf(timeStr, "%d:%d", &hour, &minute)
 	return
 }
-

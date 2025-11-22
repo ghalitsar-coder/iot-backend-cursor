@@ -7,6 +7,7 @@ import (
 	"iot-backend-cursor/database"
 	"iot-backend-cursor/models"
 	"iot-backend-cursor/mqtt"
+	"iot-backend-cursor/utils"
 
 	"github.com/gin-gonic/gin"
 )
@@ -97,8 +98,23 @@ func DeleteFeederSchedule(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Schedule deleted"})
 }
 
+type ManualFeedRequest struct {
+	AmountGram int `json:"amount_gram"`
+}
+
 // ManualFeed triggers manual feeding
 func ManualFeed(c *gin.Context) {
+	var req ManualFeedRequest
+	if c.Request.Body != nil && c.Request.ContentLength != 0 {
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+	}
+
+	amountGram := utils.NormalizeFeedAmount(req.AmountGram)
+	doses := utils.CalculateFeedDoses(amountGram)
+
 	// Get last successful feed
 	var lastFeed models.ActionHistory
 	err := database.DB.Where("device_type = ? AND status = ?", "FEEDER", "SUCCESS").
@@ -111,7 +127,7 @@ func ManualFeed(c *gin.Context) {
 		TriggerSource: "MANUAL",
 		StartTime:     time.Now(),
 		Status:        "PENDING",
-		Value:         10, // default 10 grams
+		Value:         amountGram,
 	}
 
 	if err := database.DB.Create(&action).Error; err != nil {
@@ -120,7 +136,7 @@ func ManualFeed(c *gin.Context) {
 	}
 
 	// Publish MQTT command
-	if err := mqtt.PublishFeederCommand(1); err != nil {
+	if err := mqtt.PublishFeederCommand(doses); err != nil {
 		action.Status = "FAILED"
 		database.DB.Save(&action)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send command to device"})
@@ -132,8 +148,9 @@ func ManualFeed(c *gin.Context) {
 
 	// Prepare response with last feed info
 	response := gin.H{
-		"message": "Feeding command sent",
-		"action_id": action.ID,
+		"message":     "Feeding command sent",
+		"action_id":   action.ID,
+		"amount_gram": amountGram,
 	}
 
 	if err == nil {
@@ -155,7 +172,7 @@ func GetLastFeedInfo(c *gin.Context) {
 
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{
-			"exists": false,
+			"exists":  false,
 			"message": "No previous feed found",
 		})
 		return
@@ -168,4 +185,3 @@ func GetLastFeedInfo(c *gin.Context) {
 		"date":   lastFeed.StartTime.Format("2006-01-02"),
 	})
 }
-

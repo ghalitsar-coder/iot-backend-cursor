@@ -189,8 +189,23 @@ paths:
       summary: Trigger manual feed
       description: |
         Memicu pemberian pakan secara manual. 
-        Sistem akan mensimulasikan proses feeding (5 detik) dan mengurangi stock.
+        Sistem akan langsung mengurangi stock tanpa delay.
+        User dapat menentukan jumlah pakan dalam gram (default 10 gram jika tidak diisi).
       operationId: manualFeed
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount_gram:
+                  type: integer
+                  minimum: 1
+                  description: Jumlah pakan dalam gram (kelipatan 10 gram per dosis)
+                  example: 15
+            example:
+              amount_gram: 15
       responses:
         '200':
           description: Command berhasil dikirim
@@ -205,11 +220,15 @@ paths:
                   action_id:
                     type: integer
                     example: 26
+                  amount_gram:
+                    type: integer
+                    example: 15
                   last_feed:
                     $ref: '#/components/schemas/LastFeedInfo'
               example:
                 message: "Feeding command sent"
                 action_id: 26
+                amount_gram: 15
                 last_feed:
                   day: "Wednesday"
                   time: "08:00"
