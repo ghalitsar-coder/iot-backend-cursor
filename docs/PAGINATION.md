@@ -7,16 +7,19 @@ Dokumentasi penggunaan pagination pada API Smart Aquarium Controller.
 Pagination telah diimplementasikan pada endpoint-endpoint berikut:
 
 ### 1. **GET /api/v1/history**
+
 - **Default page_size**: 50
 - **Max page_size**: 200
 - **Sorting**: Descending by `created_at`
 
 ### 2. **GET /api/v1/feeder/schedules**
+
 - **Default page_size**: 20
 - **Max page_size**: 100
 - **Sorting**: By `day_name` and `time`
 
 ### 3. **GET /api/v1/uv/schedules**
+
 - **Default page_size**: 20
 - **Max page_size**: 100
 - **Sorting**: By `day_name` and `start_time`
@@ -25,10 +28,10 @@ Pagination telah diimplementasikan pada endpoint-endpoint berikut:
 
 Semua endpoint yang support pagination menerima parameter berikut:
 
-| Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `page` | integer | No | 1 | Halaman yang ingin diambil (minimum: 1) |
-| `page_size` | integer | No | varies | Jumlah item per halaman |
+| Parameter   | Type    | Required | Default | Description                             |
+| ----------- | ------- | -------- | ------- | --------------------------------------- |
+| `page`      | integer | No       | 1       | Halaman yang ingin diambil (minimum: 1) |
+| `page_size` | integer | No       | varies  | Jumlah item per halaman                 |
 
 ## 📊 Response Format
 
@@ -73,6 +76,7 @@ GET /api/v1/history?device_type=FEEDER&page=1&page_size=20
 ```
 
 **Response:**
+
 ```json
 {
   "data": [
@@ -107,6 +111,7 @@ GET /api/v1/feeder/schedules?page=1&page_size=50
 ```
 
 **Response:**
+
 ```json
 {
   "data": [
@@ -138,6 +143,7 @@ GET /api/v1/uv/schedules?page=1&page_size=10
 ```
 
 **Response:**
+
 ```json
 {
   "data": [
@@ -183,8 +189,8 @@ pagination := utils.GetPaginationParams(c, defaultPageSize, maxPageSize)
 
 // Build response with metadata
 paginationMeta := utils.BuildPaginationResponse(
-    pagination.Page, 
-    pagination.PageSize, 
+    pagination.Page,
+    pagination.PageSize,
     total
 )
 ```
@@ -196,10 +202,11 @@ Ketika mengintegrasikan dengan frontend (React/TanStack Query):
 ```typescript
 // Example with TanStack Query
 const { data } = useQuery({
-  queryKey: ['history', page, pageSize],
-  queryFn: () => api.get('/history', { 
-    params: { page, page_size: pageSize } 
-  })
+  queryKey: ["history", page, pageSize],
+  queryFn: () =>
+    api.get("/history", {
+      params: { page, page_size: pageSize },
+    }),
 });
 
 // Access data
@@ -217,12 +224,14 @@ const pagination = data.pagination;
 ## 🔄 Migration from Old API
 
 ### Before (without pagination)
+
 ```bash
 GET /api/v1/history?limit=100
 Response: [...]  # Array langsung
 ```
 
 ### After (with pagination)
+
 ```bash
 GET /api/v1/history?page=1&page_size=100
 Response: { data: [...], pagination: {...} }

@@ -59,4 +59,3 @@ func GetHistory(c *gin.Context) {
 		"pagination": paginationMeta,
 	})
 }
-

@@ -76,7 +76,7 @@ Lihat `docs/README.md` untuk panduan lengkap.
 
 ### Feeder
 
-- `GET /api/v1/feeder/schedules` - Get all feeding schedules
+- `GET /api/v1/feeder/schedules` - Get all feeding schedules (with pagination)
 - `POST /api/v1/feeder/schedules` - Create new feeding schedule
 - `PUT /api/v1/feeder/schedules/:id` - Update feeding schedule
 - `DELETE /api/v1/feeder/schedules/:id` - Delete feeding schedule
@@ -85,7 +85,7 @@ Lihat `docs/README.md` untuk panduan lengkap.
 
 ### UV Sterilizer
 
-- `GET /api/v1/uv/schedules` - Get all UV schedules
+- `GET /api/v1/uv/schedules` - Get all UV schedules (with pagination)
 - `POST /api/v1/uv/schedules` - Create new UV schedule
 - `PUT /api/v1/uv/schedules/:id` - Update UV schedule
 - `DELETE /api/v1/uv/schedules/:id` - Delete UV schedule
@@ -95,8 +95,8 @@ Lihat `docs/README.md` untuk panduan lengkap.
 
 ### History
 
-- `GET /api/v1/history` - Get action history
-  - Query params: `device_type`, `trigger_source`, `status`, `limit`
+- `GET /api/v1/history` - Get action history (with pagination)
+  - Query params: `device_type`, `trigger_source`, `status`, `page`, `page_size`
 
 ### Stock
 
@@ -169,11 +169,16 @@ Lihat `docs/README.md` untuk panduan lengkap.
 .
 ├── config/         # Configuration management
 ├── database/       # Database initialization
+├── docs/           # Documentation
+│   ├── INTEGRATION.md  # Integration guide
+│   ├── PAGINATION.md   # Pagination usage guide
+│   └── README.md       # Docs overview
 ├── handlers/       # HTTP request handlers
 ├── models/         # Database models
 ├── mqtt/          # MQTT client
 ├── routes/         # API routes
 ├── scheduler/      # Cron job scheduler
+├── utils/          # Utility functions (pagination, feed, etc.)
 ├── main.go        # Application entry point
 └── go.mod         # Go modules
 ```
