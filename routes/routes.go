@@ -64,6 +64,13 @@ func SetupRoutes() *gin.Engine {
 		api.GET("/stock", handlers.GetStock)
 		api.PUT("/stock", handlers.UpdateStock)
 
+		// Sensor routes
+		sensors := api.Group("/sensors")
+		{
+			sensors.GET("/current", handlers.GetCurrentSensor)
+			sensors.GET("/history", handlers.GetSensorHistory)
+		}
+
 		// Demo routes
 		api.POST("/demo/seed", handlers.SeedDemoData)
 		api.POST("/demo/clear", handlers.ClearDemoData)
@@ -71,4 +78,3 @@ func SetupRoutes() *gin.Engine {
 
 	return r
 }
-

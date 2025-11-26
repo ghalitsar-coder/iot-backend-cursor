@@ -34,9 +34,15 @@ type UVStatus struct {
 }
 
 type DeviceReport struct {
-	Result   string `json:"result"`   // SUCCESS, FAILED
-	Type     string `json:"type"`     // FEED, UV
+	Result   string `json:"result"`    // SUCCESS, FAILED
+	Type     string `json:"type"`      // FEED, UV
 	FeedGram int    `json:"feed_gram"` // grams of food (for FEED type)
+}
+
+type SensorData struct {
+	Temperature float64 `json:"temp"`     // Temperature in Celsius
+	Humidity    float64 `json:"hum"`      // Humidity in percentage
+	RTCTime     string  `json:"rtc_time"` // RTC time (for monitoring, optional)
 }
 
 func InitMQTT(cfg *config.Config) {
@@ -49,7 +55,7 @@ func InitMQTT(cfg *config.Config) {
 	opts.SetAutoReconnect(true)
 	opts.SetConnectRetry(true)
 	opts.SetConnectRetryInterval(5 * time.Second)
-	
+
 	// Set username and password if provided
 	if cfg.MQTTUser != "" {
 		opts.SetUsername(cfg.MQTTUser)
@@ -75,6 +81,7 @@ func subscribeToTopics() {
 		"aquarium/feeder/status",
 		"aquarium/uv/status",
 		"aquarium/device/report",
+		"aquarium/sensor/dht",
 	}
 
 	for _, topic := range topics {
@@ -99,6 +106,8 @@ func messageHandler(client mqtt.Client, msg mqtt.Message) {
 		handleUVStatus(payload)
 	case "aquarium/device/report":
 		handleDeviceReport(payload)
+	case "aquarium/sensor/dht":
+		handleSensorData(payload)
 	}
 }
 
@@ -184,6 +193,28 @@ func handleDeviceReport(payload []byte) {
 	log.Printf("Updated action history: ID=%d, Status=%s", action.ID, action.Status)
 }
 
+func handleSensorData(payload []byte) {
+	var data SensorData
+	if err := json.Unmarshal(payload, &data); err != nil {
+		log.Printf("Error parsing sensor data: %v", err)
+		return
+	}
+
+	// Save sensor data to database
+	sensorLog := models.SensorLog{
+		Temperature: data.Temperature,
+		Humidity:    data.Humidity,
+		RecordedAt:  time.Now(),
+	}
+
+	if err := database.DB.Create(&sensorLog).Error; err != nil {
+		log.Printf("Error saving sensor data: %v", err)
+		return
+	}
+
+	log.Printf("Saved sensor data: Temp=%.2f°C, Humidity=%.2f%%", data.Temperature, data.Humidity)
+}
+
 func PublishFeederCommand(dose int) error {
 	if MockMode {
 		return MockPublishFeederCommand(dose)
@@ -235,4 +266,3 @@ func PublishUVCommand(state string, durationSec int) error {
 	log.Printf("Published UV command: state=%s, duration=%d", state, durationSec)
 	return nil
 }
-

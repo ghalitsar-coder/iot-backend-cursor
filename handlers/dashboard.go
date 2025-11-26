@@ -29,6 +29,17 @@ func GetDashboard(c *gin.Context) {
 		Order("start_time DESC").
 		First(&manualUV).Error == nil
 
+	// Get latest sensor reading
+	var sensor models.SensorLog
+	var environment *gin.H
+	if err := database.DB.Order("recorded_at DESC").First(&sensor).Error; err == nil {
+		environment = &gin.H{
+			"temperature":  sensor.Temperature,
+			"humidity":     sensor.Humidity,
+			"last_updated": sensor.RecordedAt,
+		}
+	}
+
 	response := gin.H{
 		"stock": gin.H{
 			"amount_gram": stock.AmountGram,
@@ -43,6 +54,7 @@ func GetDashboard(c *gin.Context) {
 			"status":       feederStatus.Status,
 			"last_updated": feederStatus.LastUpdated,
 		},
+		"environment": environment,
 	}
 
 	c.JSON(http.StatusOK, response)

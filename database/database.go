@@ -41,6 +41,7 @@ func InitDB(cfg *config.Config) {
 		&models.ActionHistory{},
 		&models.Stock{},
 		&models.DeviceStatus{},
+		&models.SensorLog{},
 	)
 
 	if err != nil {
@@ -74,4 +75,3 @@ func InitDB(cfg *config.Config) {
 		}
 	}
 }
-

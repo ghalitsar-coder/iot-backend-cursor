@@ -37,6 +37,8 @@ tags:
     description: History dan log aktivitas
   - name: Stock
     description: Manajemen stock pakan
+  - name: Sensors
+    description: Sensor monitoring (temperature dan humidity)
   - name: Demo
     description: Endpoint untuk demo mode
 
@@ -584,6 +586,87 @@ paths:
         '400':
           description: Bad request (amount negatif)
 
+  /sensors/current:
+    get:
+      tags:
+        - Sensors
+      summary: Get current sensor readings
+      description: Mengambil pembacaan sensor terbaru (temperature dan humidity)
+      operationId: getCurrentSensor
+      responses:
+        '200':
+          description: Current sensor data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorLog'
+              example:
+                id: 1
+                temperature: 27.5
+                humidity: 65.0
+                recorded_at: "2025-11-19T09:30:00Z"
+        '404':
+          description: No sensor data available
+
+  /sensors/history:
+    get:
+      tags:
+        - Sensors
+      summary: Get sensor history
+      description: Mengambil history pembacaan sensor dengan pagination dan filter time range
+      operationId: getSensorHistory
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Page number
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+          description: Number of items per page (max 200)
+        - name: range
+          in: query
+          schema:
+            type: string
+            enum: [24h, 7d, 30d]
+          description: Time range filter (24h = last 24 hours, 7d = last 7 days, 30d = last 30 days)
+      responses:
+        '200':
+          description: Paginated sensor history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SensorLog'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationMeta'
+              example:
+                data:
+                  - id: 100
+                    temperature: 27.5
+                    humidity: 65.0
+                    recorded_at: "2025-11-19T09:30:00Z"
+                  - id: 99
+                    temperature: 27.3
+                    humidity: 64.5
+                    recorded_at: "2025-11-19T09:25:00Z"
+                pagination:
+                  page: 1
+                  page_size: 50
+                  total: 250
+                  total_pages: 5
+
   /demo/seed:
     post:
       tags:
@@ -802,6 +885,27 @@ components:
           type: string
           format: date-time
 
+    SensorLog:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        temperature:
+          type: number
+          format: float
+          description: Temperature in Celsius
+          example: 27.5
+        humidity:
+          type: number
+          format: float
+          description: Humidity percentage
+          example: 65.0
+        recorded_at:
+          type: string
+          format: date-time
+          example: "2025-11-19T09:30:00Z"
+
     DeviceStatus:
       type: object
       properties:
@@ -883,6 +987,24 @@ components:
           $ref: '#/components/schemas/UVStatus'
         feeder:
           $ref: '#/components/schemas/DeviceStatus'
+        environment:
+          type: object
+          nullable: true
+          properties:
+            temperature:
+              type: number
+              format: float
+              description: Temperature in Celsius
+              example: 27.5
+            humidity:
+              type: number
+              format: float
+              description: Humidity percentage
+              example: 65.0
+            last_updated:
+              type: string
+              format: date-time
+              example: "2025-11-19T09:30:00Z"
 
     Error:
       type: object

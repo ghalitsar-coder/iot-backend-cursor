@@ -37,6 +37,39 @@ func InitMockMQTT() {
 		}
 		database.DB.Create(&uvStatus)
 	}
+
+	// Start mock sensor data generator
+	go mockSensorDataGenerator()
+}
+
+// mockSensorDataGenerator simulates DHT sensor readings every 5 minutes
+func mockSensorDataGenerator() {
+	ticker := time.NewTicker(5 * time.Minute)
+	defer ticker.Stop()
+
+	// Send initial data immediately
+	sendMockSensorData()
+
+	for range ticker.C {
+		sendMockSensorData()
+	}
+}
+
+// sendMockSensorData generates and saves mock sensor readings
+func sendMockSensorData() {
+	// Generate realistic aquarium temperature (25-30°C) and humidity (60-80%)
+	temperature := 25.0 + float64(time.Now().Unix()%5) + float64(time.Now().Nanosecond()%100)/100.0
+	humidity := 60.0 + float64(time.Now().Unix()%20) + float64(time.Now().Nanosecond()%100)/100.0
+
+	sensorLog := models.SensorLog{
+		Temperature: temperature,
+		Humidity:    humidity,
+		RecordedAt:  time.Now(),
+	}
+
+	if err := database.DB.Create(&sensorLog).Error; err == nil {
+		log.Printf("[MOCK] Sensor data: Temp=%.2f°C, Humidity=%.2f%%", temperature, humidity)
+	}
 }
 
 // MockPublishFeederCommand simulates publishing feeder command
