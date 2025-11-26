@@ -9,6 +9,7 @@ Backend Golang untuk sistem Smart Aquarium Controller dengan fitur Automatic Fee
 - **MQTT Communication**: Komunikasi dengan hardware ESP32/Arduino
 - **REST API**: API untuk frontend dan kontrol manual
 - **Cron Scheduler**: Penjadwalan otomatis untuk feeding dan UV
+- **Pagination**: Support pagination untuk list endpoints (history, schedules)
 
 ## Requirements
 

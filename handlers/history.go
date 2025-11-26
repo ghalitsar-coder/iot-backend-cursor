@@ -2,18 +2,24 @@ package handlers
 
 import (
 	"net/http"
-	"strconv"
 
 	"iot-backend-cursor/database"
 	"iot-backend-cursor/models"
+	"iot-backend-cursor/utils"
 
 	"github.com/gin-gonic/gin"
 )
 
-// GetHistory returns action history with optional filters
+// GetHistory returns action history with optional filters and pagination
 func GetHistory(c *gin.Context) {
 	var history []models.ActionHistory
-	query := database.DB.Order("created_at DESC").Limit(100)
+	var total int64
+
+	// Get pagination params (default: page 1, page_size 50, max 200)
+	pagination := utils.GetPaginationParams(c, 50, 200)
+
+	// Build query with filters
+	query := database.DB.Model(&models.ActionHistory{})
 
 	// Filter by device type
 	if deviceType := c.Query("device_type"); deviceType != "" {
@@ -30,18 +36,27 @@ func GetHistory(c *gin.Context) {
 		query = query.Where("status = ?", status)
 	}
 
-	// Limit
-	if limitStr := c.Query("limit"); limitStr != "" {
-		if limit, err := strconv.Atoi(limitStr); err == nil && limit > 0 && limit <= 1000 {
-			query = query.Limit(limit)
-		}
-	}
-
-	if err := query.Find(&history).Error; err != nil {
+	// Count total records
+	if err := query.Count(&total).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON(http.StatusOK, history)
+	// Get paginated results
+	if err := query.Order("created_at DESC").
+		Offset(pagination.Offset).
+		Limit(pagination.PageSize).
+		Find(&history).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Build response with pagination metadata
+	paginationMeta := utils.BuildPaginationResponse(pagination.Page, pagination.PageSize, total)
+
+	c.JSON(http.StatusOK, gin.H{
+		"data":       history,
+		"pagination": paginationMeta,
+	})
 }
 

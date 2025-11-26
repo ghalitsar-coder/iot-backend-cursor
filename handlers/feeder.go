@@ -12,14 +12,36 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// GetFeederSchedules returns all feeding schedules
+// GetFeederSchedules returns all feeding schedules with pagination
 func GetFeederSchedules(c *gin.Context) {
 	var schedules []models.PakanSchedule
-	if err := database.DB.Find(&schedules).Error; err != nil {
+	var total int64
+
+	// Get pagination params (default: page 1, page_size 20, max 100)
+	pagination := utils.GetPaginationParams(c, 20, 100)
+
+	// Count total records
+	if err := database.DB.Model(&models.PakanSchedule{}).Count(&total).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, schedules)
+
+	// Get paginated results ordered by day and time
+	if err := database.DB.Order("day_name, time").
+		Offset(pagination.Offset).
+		Limit(pagination.PageSize).
+		Find(&schedules).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Build response with pagination metadata
+	paginationMeta := utils.BuildPaginationResponse(pagination.Page, pagination.PageSize, total)
+
+	c.JSON(http.StatusOK, gin.H{
+		"data":       schedules,
+		"pagination": paginationMeta,
+	})
 }
 
 // CreateFeederSchedule creates a new feeding schedule

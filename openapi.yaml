@@ -80,17 +80,38 @@ paths:
       tags:
         - Feeder
       summary: Get all feeder schedules
-      description: Mengambil semua jadwal pakan yang telah dikonfigurasi
+      description: Mengambil semua jadwal pakan yang telah dikonfigurasi dengan pagination
       operationId: getFeederSchedules
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Page number
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Number of items per page (max 100)
       responses:
         '200':
-          description: List jadwal pakan
+          description: List jadwal pakan dengan pagination
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PakanSchedule'
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PakanSchedule'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationMeta'
     post:
       tags:
         - Feeder
@@ -262,17 +283,38 @@ paths:
       tags:
         - UV
       summary: Get all UV schedules
-      description: Mengambil semua jadwal UV yang telah dikonfigurasi
+      description: Mengambil semua jadwal UV yang telah dikonfigurasi dengan pagination
       operationId: getUVSchedules
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Page number
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Number of items per page (max 100)
       responses:
         '200':
-          description: List jadwal UV
+          description: List jadwal UV dengan pagination
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/UVSchedule'
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UVSchedule'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationMeta'
     post:
       tags:
         - UV
@@ -452,7 +494,7 @@ paths:
       tags:
         - History
       summary: Get action history
-      description: Mengambil history aktivitas dengan optional filtering
+      description: Mengambil history aktivitas dengan optional filtering dan pagination
       operationId: getHistory
       parameters:
         - name: device_type
@@ -471,25 +513,37 @@ paths:
           in: query
           schema:
             type: string
-            enum: [PENDING, RUNNING, SUCCESS, FAILED, OVERRIDDEN]
+            enum: [PENDING, RUNNING, SUCCESS, FAILED, STOPPED]
           description: Filter by status
-        - name: limit
+        - name: page
           in: query
           schema:
             type: integer
             minimum: 1
-            maximum: 1000
-            default: 100
-          description: Limit jumlah hasil (max 1000)
+            default: 1
+          description: Page number
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+          description: Number of items per page (max 200)
       responses:
         '200':
-          description: List history
+          description: List history dengan pagination
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ActionHistory'
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ActionHistory'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationMeta'
 
   /stock:
     get:
@@ -841,4 +895,24 @@ components:
         error:
           type: string
           example: "Error message here"
+
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+          description: Current page number
+          example: 1
+        page_size:
+          type: integer
+          description: Number of items per page
+          example: 20
+        total:
+          type: integer
+          description: Total number of records
+          example: 156
+        total_pages:
+          type: integer
+          description: Total number of pages
+          example: 8
 

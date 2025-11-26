@@ -7,18 +7,41 @@ import (
 	"iot-backend-cursor/database"
 	"iot-backend-cursor/models"
 	"iot-backend-cursor/mqtt"
+	"iot-backend-cursor/utils"
 
 	"github.com/gin-gonic/gin"
 )
 
-// GetUVSchedules returns all UV schedules
+// GetUVSchedules returns all UV schedules with pagination
 func GetUVSchedules(c *gin.Context) {
 	var schedules []models.UVSchedule
-	if err := database.DB.Find(&schedules).Error; err != nil {
+	var total int64
+
+	// Get pagination params (default: page 1, page_size 20, max 100)
+	pagination := utils.GetPaginationParams(c, 20, 100)
+
+	// Count total records
+	if err := database.DB.Model(&models.UVSchedule{}).Count(&total).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, schedules)
+
+	// Get paginated results ordered by day and start_time
+	if err := database.DB.Order("day_name, start_time").
+		Offset(pagination.Offset).
+		Limit(pagination.PageSize).
+		Find(&schedules).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Build response with pagination metadata
+	paginationMeta := utils.BuildPaginationResponse(pagination.Page, pagination.PageSize, total)
+
+	c.JSON(http.StatusOK, gin.H{
+		"data":       schedules,
+		"pagination": paginationMeta,
+	})
 }
 
 // CreateUVSchedule creates a new UV schedule
