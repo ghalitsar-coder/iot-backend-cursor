@@ -79,3 +79,46 @@ func GetSensorHistory(c *gin.Context) {
 		"pagination": paginationMeta,
 	})
 }
+
+// InjectSensorData manually injects sensor data (for testing/demo purposes)
+func InjectSensorData(c *gin.Context) {
+	var input struct {
+		Temperature float64 `json:"temperature" binding:"required"`
+		Humidity    float64 `json:"humidity" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Validate ranges
+	if input.Temperature < -40 || input.Temperature > 80 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Temperature must be between -40 and 80 Celsius"})
+		return
+	}
+	if input.Humidity < 0 || input.Humidity > 100 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Humidity must be between 0 and 100 percent"})
+		return
+	}
+
+	// Create sensor log
+	sensor := models.SensorLog{
+		Temperature: input.Temperature,
+		Humidity:    input.Humidity,
+		RecordedAt:  time.Now(),
+	}
+
+	if err := database.DB.Create(&sensor).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":     "Sensor data injected successfully",
+		"id":          sensor.ID,
+		"temperature": sensor.Temperature,
+		"humidity":    sensor.Humidity,
+		"recorded_at": sensor.RecordedAt,
+	})
+}

@@ -69,6 +69,7 @@ func SetupRoutes() *gin.Engine {
 		{
 			sensors.GET("/current", handlers.GetCurrentSensor)
 			sensors.GET("/history", handlers.GetSensorHistory)
+			sensors.POST("/inject", handlers.InjectSensorData) // For testing/demo
 		}
 
 		// Demo routes
