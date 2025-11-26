@@ -21,9 +21,9 @@ info:
     url: https://opensource.org/licenses/MIT
 
 servers:
-  - url: http://localhost:8080/api/v1
+  - url: https://iot-backend-cursor-production.up.railway.app/api/v1
     description: Local development server (default)
-  - url: https://api.aquarium.local/api/v1
+  - url: https://iot-backend-cursor-production.up.railway.app/api/v1
     description: Production server
 
 tags:
@@ -46,7 +46,10 @@ paths:
       tags:
         - Dashboard
       summary: Get dashboard data
-      description: Mengambil data lengkap dashboard termasuk stock, status UV, status feeder, dan history terbaru
+      description: |
+        Mengambil data lengkap dashboard termasuk stock, status UV, dan status feeder.
+        
+        **Note**: Untuk mengambil history, gunakan endpoint `/history` yang sudah tersedia dengan support pagination dan filtering.
       operationId: getDashboard
       responses:
         '200':
@@ -66,14 +69,6 @@ paths:
                 feeder:
                   status: "IDLE"
                   last_updated: "2025-11-19T09:26:00Z"
-                history:
-                  - id: 1
-                    device_type: "FEEDER"
-                    trigger_source: "MANUAL"
-                    start_time: "2025-11-19T09:26:00Z"
-                    end_time: "2025-11-19T09:26:05Z"
-                    status: "SUCCESS"
-                    value: 10
 
   /feeder/schedules:
     get:
@@ -888,11 +883,6 @@ components:
           $ref: '#/components/schemas/UVStatus'
         feeder:
           $ref: '#/components/schemas/DeviceStatus'
-        history:
-          type: array
-          items:
-            $ref: '#/components/schemas/ActionHistory'
-          maxItems: 20
 
     Error:
       type: object
