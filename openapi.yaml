@@ -774,11 +774,16 @@ components:
           example: "2025-11-19T09:26:05Z"
         status:
           type: string
-          enum: [PENDING, RUNNING, SUCCESS, FAILED, OVERRIDDEN]
+          enum: [PENDING, RUNNING, SUCCESS, FAILED, STOPPED]
           example: "SUCCESS"
         value:
           type: integer
-          description: Grams untuk feeder, seconds untuk UV
+          description: |
+            Nilai dalam satuan yang sesuai dengan device_type:
+            - **FEEDER**: Jumlah pakan dalam gram (e.g., 10, 15, 20)
+            - **UV**: Durasi dalam detik (e.g., 7200 untuk 2 jam, 28800 untuk 8 jam)
+            
+            Untuk UV schedule, value berisi remaining duration dari waktu schedule dimulai hingga selesai.
           example: 10
         created_at:
           type: string

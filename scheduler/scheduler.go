@@ -159,31 +159,36 @@ func checkUVSchedules(dayName string, currentHour, currentMinute int) {
 				}
 			}
 
-			// Create action history
-			action := models.ActionHistory{
-				DeviceType:    "UV",
-				TriggerSource: "SCHEDULE",
-				StartTime:     time.Now(),
-				Status:        "RUNNING",
-				Value:         0, // 0 means follow schedule
-			}
-
-			// Calculate end time
+			// Calculate end time and duration
 			var endTime time.Time
+			var durationMinutes int
+
 			if startTimeMinutes < endTimeMinutes {
-				endTime = time.Now().Add(time.Duration(endTimeMinutes-currentTimeMinutes) * time.Minute)
+				durationMinutes = endTimeMinutes - currentTimeMinutes
+				endTime = time.Now().Add(time.Duration(durationMinutes) * time.Minute)
 			} else {
 				// Overnight case
 				if currentTimeMinutes >= startTimeMinutes {
 					// We're in the first part (before midnight)
 					minutesUntilMidnight := (24*60 - currentTimeMinutes)
-					endTime = time.Now().Add(time.Duration(minutesUntilMidnight+endTimeMinutes) * time.Minute)
+					durationMinutes = minutesUntilMidnight + endTimeMinutes
+					endTime = time.Now().Add(time.Duration(durationMinutes) * time.Minute)
 				} else {
 					// We're in the second part (after midnight)
-					endTime = time.Now().Add(time.Duration(endTimeMinutes-currentTimeMinutes) * time.Minute)
+					durationMinutes = endTimeMinutes - currentTimeMinutes
+					endTime = time.Now().Add(time.Duration(durationMinutes) * time.Minute)
 				}
 			}
-			action.EndTime = &endTime
+
+			// Create action history
+			action := models.ActionHistory{
+				DeviceType:    "UV",
+				TriggerSource: "SCHEDULE",
+				StartTime:     time.Now(),
+				EndTime:       &endTime,
+				Status:        "RUNNING",
+				Value:         durationMinutes * 60, // Convert to seconds
+			}
 
 			if err := database.DB.Create(&action).Error; err != nil {
 				log.Printf("Error creating UV action: %v", err)
