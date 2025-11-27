@@ -159,29 +159,42 @@ func checkUVSchedules(dayName string, currentHour, currentMinute int) {
 				}
 			}
 
-			// Calculate end time and duration
+			// Calculate end time and duration FIRST (before DB transaction)
 			var endTime time.Time
 			var durationMinutes int
 
 			if startTimeMinutes <= endTimeMinutes {
 				// Normal same-day schedule (e.g., 18:00 - 19:00)
-				durationMinutes = endTimeMinutes - currentTimeMinutes
-				endTime = time.Now().Add(time.Duration(durationMinutes) * time.Minute)
+				if currentTimeMinutes >= startTimeMinutes && currentTimeMinutes < endTimeMinutes {
+					durationMinutes = endTimeMinutes - currentTimeMinutes
+				}
 			} else {
 				// Overnight schedule (e.g., 20:00 - 04:00)
 				if currentTimeMinutes >= startTimeMinutes {
-					// We're in the first part (before midnight)
+					// Before midnight (e.g., 23:00)
 					minutesUntilMidnight := (24*60 - currentTimeMinutes)
 					durationMinutes = minutesUntilMidnight + endTimeMinutes
-					endTime = time.Now().Add(time.Duration(durationMinutes) * time.Minute)
-				} else {
-					// We're in the second part (after midnight)
+				} else if currentTimeMinutes < endTimeMinutes {
+					// After midnight (e.g., 02:00)
 					durationMinutes = endTimeMinutes - currentTimeMinutes
-					endTime = time.Now().Add(time.Duration(durationMinutes) * time.Minute)
 				}
 			}
 
-			// Create action history
+			// Safety check: only proceed if duration is valid
+			if durationMinutes <= 0 {
+				log.Printf("Invalid duration calculated: %d minutes, skipping", durationMinutes)
+				continue
+			}
+
+			endTime = time.Now().Add(time.Duration(durationMinutes) * time.Minute)
+
+			// Step 1: Publish MQTT FIRST (outside DB transaction to avoid locking)
+			if err := mqtt.PublishUVCommand("ON", 0); err != nil {
+				log.Printf("Error publishing UV command: %v", err)
+				continue
+			}
+
+			// Step 2: FAST DB transaction (only insert/update, no external calls)
 			action := models.ActionHistory{
 				DeviceType:    "UV",
 				TriggerSource: "SCHEDULE",
@@ -196,35 +209,31 @@ func checkUVSchedules(dayName string, currentHour, currentMinute int) {
 				continue
 			}
 
-			// Publish MQTT command (duration 0 means follow schedule)
-			if err := mqtt.PublishUVCommand("ON", 0); err != nil {
-				log.Printf("Error publishing UV command: %v", err)
-				action.Status = "FAILED"
-				database.DB.Save(&action)
-				continue
-			}
-
-			// Update device status locally (useful in demo mode)
+			// Update device status (fast, no external dependency)
 			database.DB.Model(&models.DeviceStatus{}).Where("device_type = ?", "UV").Updates(map[string]interface{}{
 				"status":       "ON",
 				"remaining":    0,
 				"last_updated": time.Now(),
 			})
 
-			log.Printf("Triggered UV schedule: Day=%s, Start=%s, End=%s", schedule.DayName, schedule.StartTime, schedule.EndTime)
+			log.Printf("Triggered UV schedule: Day=%s, Start=%s, End=%s, Duration=%dm", schedule.DayName, schedule.StartTime, schedule.EndTime, durationMinutes)
 		} else {
 			// Outside schedule range, ensure UV is turned off if a schedule action is running
 			var runningSchedule models.ActionHistory
 			if database.DB.Where("device_type = ? AND trigger_source = ? AND status = ?", "UV", "SCHEDULE", "RUNNING").
 				Order("start_time DESC").
 				First(&runningSchedule).Error == nil {
+				
+				// Step 1: Send MQTT command FIRST (outside DB transaction)
 				if err := mqtt.PublishUVCommand("OFF", 0); err != nil {
 					log.Printf("Error turning OFF UV: %v", err)
 				} else {
+					// Step 2: FAST DB update (only after MQTT succeeds)
 					runningSchedule.Status = "SUCCESS"
 					now := time.Now()
 					runningSchedule.EndTime = &now
 					database.DB.Save(&runningSchedule)
+					
 					database.DB.Model(&models.DeviceStatus{}).Where("device_type = ?", "UV").Updates(map[string]interface{}{
 						"status":       "OFF",
 						"remaining":    0,

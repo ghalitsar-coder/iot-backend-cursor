@@ -50,6 +50,9 @@ func InitDB(cfg *config.Config) {
 
 	log.Println("Database migrated successfully")
 
+	// Create indexes for better query performance
+	CreateIndexes()
+
 	// Initialize stock if not exists
 	var stock models.Stock
 	if err := DB.First(&stock).Error; err != nil {
