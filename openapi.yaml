@@ -3,13 +3,13 @@ info:
   title: Smart Aquarium Controller API
   description: |
     REST API untuk Smart Aquarium Controller dengan fitur Automatic Feeder dan UV Sterilizer.
-    
+
     ## Fitur Utama
     - **Automatic Feeder**: Sistem pemberian pakan dengan mekanisme Double Gate
     - **UV Sterilizer**: Kontrol lampu UV dengan penjadwalan dan manual override
     - **Scheduler**: Penjadwalan otomatis untuk feeding dan UV
     - **History**: Log semua aktivitas device
-    
+
     ## Demo Mode
     API ini mendukung demo mode yang mensimulasikan device responses tanpa memerlukan MQTT broker atau hardware.
   version: 1.0.0
@@ -50,16 +50,16 @@ paths:
       summary: Get dashboard data
       description: |
         Mengambil data lengkap dashboard termasuk stock, status UV, dan status feeder.
-        
+
         **Note**: Untuk mengambil history, gunakan endpoint `/history` yang sudah tersedia dengan support pagination dan filtering.
       operationId: getDashboard
       responses:
-        '200':
+        "200":
           description: Dashboard data berhasil diambil
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DashboardResponse'
+                $ref: "#/components/schemas/DashboardResponse"
               example:
                 stock:
                   amount_gram: 1000
@@ -96,7 +96,7 @@ paths:
             default: 20
           description: Number of items per page (max 100)
       responses:
-        '200':
+        "200":
           description: List jadwal pakan dengan pagination
           content:
             application/json:
@@ -106,9 +106,9 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/PakanSchedule'
+                      $ref: "#/components/schemas/PakanSchedule"
                   pagination:
-                    $ref: '#/components/schemas/PaginationMeta'
+                    $ref: "#/components/schemas/PaginationMeta"
     post:
       tags:
         - Feeder
@@ -120,25 +120,25 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PakanScheduleInput'
+              $ref: "#/components/schemas/PakanScheduleInput"
             example:
               day_name: "Monday"
               time: "08:00"
               amount_gram: 10
               is_active: true
       responses:
-        '201':
+        "201":
           description: Jadwal berhasil dibuat
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PakanSchedule'
-        '400':
-          description: Bad request (misal: sudah ada 5 jadwal di hari tersebut)
+                $ref: "#/components/schemas/PakanSchedule"
+        "400":
+          description: Bad request (misal sudah ada 5 jadwal di hari tersebut)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
 
   /feeder/schedules/{id}:
     put:
@@ -159,20 +159,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PakanScheduleInput'
+              $ref: "#/components/schemas/PakanScheduleInput"
       responses:
-        '200':
+        "200":
           description: Jadwal berhasil diupdate
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PakanSchedule'
-        '404':
+                $ref: "#/components/schemas/PakanSchedule"
+        "404":
           description: Jadwal tidak ditemukan
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
     delete:
       tags:
         - Feeder
@@ -187,7 +187,7 @@ paths:
             type: integer
           description: ID jadwal pakan
       responses:
-        '200':
+        "200":
           description: Jadwal berhasil dihapus
           content:
             application/json:
@@ -197,7 +197,7 @@ paths:
                   message:
                     type: string
                     example: "Schedule deleted"
-        '404':
+        "404":
           description: Jadwal tidak ditemukan
 
   /feeder/manual:
@@ -225,7 +225,7 @@ paths:
             example:
               amount_gram: 15
       responses:
-        '200':
+        "200":
           description: Command berhasil dikirim
           content:
             application/json:
@@ -242,7 +242,7 @@ paths:
                     type: integer
                     example: 15
                   last_feed:
-                    $ref: '#/components/schemas/LastFeedInfo'
+                    $ref: "#/components/schemas/LastFeedInfo"
               example:
                 message: "Feeding command sent"
                 action_id: 26
@@ -259,13 +259,13 @@ paths:
       description: Mengambil informasi pakan terakhir yang berhasil dilakukan
       operationId: getLastFeedInfo
       responses:
-        '200':
+        "200":
           description: Informasi pakan terakhir
           content:
             application/json:
               schema:
                 oneOf:
-                  - $ref: '#/components/schemas/LastFeedInfoResponse'
+                  - $ref: "#/components/schemas/LastFeedInfoResponse"
                   - type: object
                     properties:
                       exists:
@@ -299,7 +299,7 @@ paths:
             default: 20
           description: Number of items per page (max 100)
       responses:
-        '200':
+        "200":
           description: List jadwal UV dengan pagination
           content:
             application/json:
@@ -309,9 +309,9 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/UVSchedule'
+                      $ref: "#/components/schemas/UVSchedule"
                   pagination:
-                    $ref: '#/components/schemas/PaginationMeta'
+                    $ref: "#/components/schemas/PaginationMeta"
     post:
       tags:
         - UV
@@ -323,19 +323,19 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UVScheduleInput'
+              $ref: "#/components/schemas/UVScheduleInput"
             example:
               day_name: "Monday"
               start_time: "20:00"
               end_time: "04:00"
               is_active: true
       responses:
-        '201':
+        "201":
           description: Jadwal berhasil dibuat
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UVSchedule'
+                $ref: "#/components/schemas/UVSchedule"
 
   /uv/schedules/{id}:
     put:
@@ -356,15 +356,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UVScheduleInput'
+              $ref: "#/components/schemas/UVScheduleInput"
       responses:
-        '200':
+        "200":
           description: Jadwal berhasil diupdate
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UVSchedule'
-        '404':
+                $ref: "#/components/schemas/UVSchedule"
+        "404":
           description: Jadwal tidak ditemukan
     delete:
       tags:
@@ -380,7 +380,7 @@ paths:
             type: integer
           description: ID jadwal UV
       responses:
-        '200':
+        "200":
           description: Jadwal berhasil dihapus
           content:
             application/json:
@@ -417,7 +417,7 @@ paths:
             example:
               duration_minutes: 120
       responses:
-        '200':
+        "200":
           description: Command berhasil dikirim
           content:
             application/json:
@@ -437,7 +437,7 @@ paths:
                     type: string
                     format: date-time
                     example: "2025-11-19T11:26:00Z"
-        '400':
+        "400":
           description: Bad request (durasi tidak valid)
 
   /uv/manual/stop:
@@ -448,7 +448,7 @@ paths:
       description: Menghentikan manual UV override sebelum durasi selesai.
       operationId: stopManualUV
       responses:
-        '200':
+        "200":
           description: Manual UV berhasil dihentikan
           content:
             application/json:
@@ -465,12 +465,12 @@ paths:
                     type: string
                     format: date-time
                     example: "2025-11-19T10:00:00Z"
-        '404':
+        "404":
           description: Tidak ada manual UV yang sedang berjalan
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: "#/components/schemas/Error"
   /uv/status:
     get:
       tags:
@@ -479,12 +479,12 @@ paths:
       description: Mengambil status UV saat ini termasuk sisa waktu jika manual mode aktif
       operationId: getUVStatus
       responses:
-        '200':
+        "200":
           description: Status UV
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UVStatus'
+                $ref: "#/components/schemas/UVStatus"
 
   /history:
     get:
@@ -528,7 +528,7 @@ paths:
             default: 50
           description: Number of items per page (max 200)
       responses:
-        '200':
+        "200":
           description: List history dengan pagination
           content:
             application/json:
@@ -538,9 +538,9 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/ActionHistory'
+                      $ref: "#/components/schemas/ActionHistory"
                   pagination:
-                    $ref: '#/components/schemas/PaginationMeta'
+                    $ref: "#/components/schemas/PaginationMeta"
 
   /stock:
     get:
@@ -550,12 +550,12 @@ paths:
       description: Mengambil jumlah stock pakan saat ini
       operationId: getStock
       responses:
-        '200':
+        "200":
           description: Stock data
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Stock'
+                $ref: "#/components/schemas/Stock"
     put:
       tags:
         - Stock
@@ -577,13 +577,13 @@ paths:
                   description: Jumlah stock dalam gram
                   example: 2000
       responses:
-        '200':
+        "200":
           description: Stock berhasil diupdate
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Stock'
-        '400':
+                $ref: "#/components/schemas/Stock"
+        "400":
           description: Bad request (amount negatif)
 
   /sensors/current:
@@ -594,18 +594,18 @@ paths:
       description: Mengambil pembacaan sensor terbaru (temperature dan humidity)
       operationId: getCurrentSensor
       responses:
-        '200':
+        "200":
           description: Current sensor data
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SensorLog'
+                $ref: "#/components/schemas/SensorLog"
               example:
                 id: 1
                 temperature: 27.5
                 humidity: 65.0
                 recorded_at: "2025-11-19T09:30:00Z"
-        '404':
+        "404":
           description: No sensor data available
 
   /sensors/history:
@@ -638,7 +638,7 @@ paths:
             enum: [24h, 7d, 30d]
           description: Time range filter (24h = last 24 hours, 7d = last 7 days, 30d = last 30 days)
       responses:
-        '200':
+        "200":
           description: Paginated sensor history
           content:
             application/json:
@@ -648,9 +648,9 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/SensorLog'
+                      $ref: "#/components/schemas/SensorLog"
                   pagination:
-                    $ref: '#/components/schemas/PaginationMeta'
+                    $ref: "#/components/schemas/PaginationMeta"
               example:
                 data:
                   - id: 100
@@ -680,7 +680,7 @@ paths:
         - Sample history untuk 7 hari terakhir
       operationId: seedDemoData
       responses:
-        '200':
+        "200":
           description: Demo data berhasil di-seed
           content:
             application/json:
@@ -711,7 +711,7 @@ paths:
       description: Menghapus semua data demo (schedules dan history)
       operationId: clearDemoData
       responses:
-        '200':
+        "200":
           description: Demo data berhasil dihapus
           content:
             application/json:
@@ -736,7 +736,7 @@ components:
           example: "Mon"
         time:
           type: string
-          pattern: '^([0-1][0-9]|2[0-3]):[0-5][0-9]$'
+          pattern: "^([0-1][0-9]|2[0-3]):[0-5][0-9]$"
           description: Waktu dalam format HH:MM
           example: "08:00"
         amount_gram:
@@ -767,7 +767,7 @@ components:
           enum: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
         time:
           type: string
-          pattern: '^([0-1][0-9]|2[0-3]):[0-5][0-9]$'
+          pattern: "^([0-1][0-9]|2[0-3]):[0-5][0-9]$"
         amount_gram:
           type: integer
           minimum: 1
@@ -788,12 +788,12 @@ components:
           example: "Mon"
         start_time:
           type: string
-          pattern: '^([0-1][0-9]|2[0-3]):[0-5][0-9]$'
+          pattern: "^([0-1][0-9]|2[0-3]):[0-5][0-9]$"
           description: Waktu mulai dalam format HH:MM
           example: "20:00"
         end_time:
           type: string
-          pattern: '^([0-1][0-9]|2[0-3]):[0-5][0-9]$'
+          pattern: "^([0-1][0-9]|2[0-3]):[0-5][0-9]$"
           description: Waktu selesai dalam format HH:MM
           example: "04:00"
         is_active:
@@ -819,10 +819,10 @@ components:
           enum: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
         start_time:
           type: string
-          pattern: '^([0-1][0-9]|2[0-3]):[0-5][0-9]$'
+          pattern: "^([0-1][0-9]|2[0-3]):[0-5][0-9]$"
         end_time:
           type: string
-          pattern: '^([0-1][0-9]|2[0-3]):[0-5][0-9]$'
+          pattern: "^([0-1][0-9]|2[0-3]):[0-5][0-9]$"
         is_active:
           type: boolean
           default: true
@@ -860,7 +860,7 @@ components:
             Nilai dalam satuan yang sesuai dengan device_type:
             - **FEEDER**: Jumlah pakan dalam gram (e.g., 10, 15, 20)
             - **UV**: Durasi dalam detik (e.g., 7200 untuk 2 jam, 28800 untuk 8 jam)
-            
+
             Untuk UV schedule, value berisi remaining duration dari waktu schedule dimulai hingga selesai.
           example: 10
         created_at:
@@ -984,9 +984,9 @@ components:
               type: integer
               example: 1000
         uv:
-          $ref: '#/components/schemas/UVStatus'
+          $ref: "#/components/schemas/UVStatus"
         feeder:
-          $ref: '#/components/schemas/DeviceStatus'
+          $ref: "#/components/schemas/DeviceStatus"
         environment:
           type: object
           nullable: true
@@ -1032,4 +1032,3 @@ components:
           type: integer
           description: Total number of pages
           example: 8
-

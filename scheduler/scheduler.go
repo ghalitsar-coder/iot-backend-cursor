@@ -139,11 +139,11 @@ func checkUVSchedules(dayName string, currentHour, currentMinute int) {
 		startTimeMinutes := startHour*60 + startMin
 		endTimeMinutes := endHour*60 + endMin
 
-		if startTimeMinutes < endTimeMinutes {
-			// Normal case: start < end (e.g., 20:00 - 04:00 next day)
+		if startTimeMinutes <= endTimeMinutes {
+			// Normal case: start <= end (e.g., 18:00 - 19:00 same day)
 			isWithinRange = currentTimeMinutes >= startTimeMinutes && currentTimeMinutes < endTimeMinutes
 		} else {
-			// Overnight case: start > end (e.g., 20:00 - 04:00)
+			// Overnight case: start > end (e.g., 20:00 - 04:00 crosses midnight)
 			isWithinRange = currentTimeMinutes >= startTimeMinutes || currentTimeMinutes < endTimeMinutes
 		}
 
@@ -163,11 +163,12 @@ func checkUVSchedules(dayName string, currentHour, currentMinute int) {
 			var endTime time.Time
 			var durationMinutes int
 
-			if startTimeMinutes < endTimeMinutes {
+			if startTimeMinutes <= endTimeMinutes {
+				// Normal same-day schedule (e.g., 18:00 - 19:00)
 				durationMinutes = endTimeMinutes - currentTimeMinutes
 				endTime = time.Now().Add(time.Duration(durationMinutes) * time.Minute)
 			} else {
-				// Overnight case
+				// Overnight schedule (e.g., 20:00 - 04:00)
 				if currentTimeMinutes >= startTimeMinutes {
 					// We're in the first part (before midnight)
 					minutesUntilMidnight := (24*60 - currentTimeMinutes)
