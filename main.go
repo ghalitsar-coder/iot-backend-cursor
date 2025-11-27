@@ -15,7 +15,8 @@ import (
 func init() {
 	loc, err := time.LoadLocation("Asia/Jakarta")
 	if err != nil {
-		log.Fatal("Failed to load Asia/Jakarta timezone:", err)
+		log.Printf("Warning: Failed to load Asia/Jakarta timezone: %v, using UTC", err)
+		return
 	}
 	time.Local = loc
 	log.Println("✅ Timezone set to Asia/Jakarta (WIB)")
@@ -48,4 +49,3 @@ func main() {
 		log.Fatal("Failed to start server:", err)
 	}
 }
-
