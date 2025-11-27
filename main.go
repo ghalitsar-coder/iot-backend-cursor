@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"time"
 
 	"iot-backend-cursor/config"
 	"iot-backend-cursor/database"
@@ -9,6 +10,16 @@ import (
 	"iot-backend-cursor/routes"
 	"iot-backend-cursor/scheduler"
 )
+
+// init sets the application timezone to Asia/Jakarta (WIB)
+func init() {
+	loc, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		log.Fatal("Failed to load Asia/Jakarta timezone:", err)
+	}
+	time.Local = loc
+	log.Println("✅ Timezone set to Asia/Jakarta (WIB)")
+}
 
 func main() {
 	// Load configuration
