@@ -138,6 +138,15 @@ func ManualUV(c *gin.Context) {
 		return
 	}
 
+	// Update device status immediately
+	var deviceStatus models.DeviceStatus
+	if err := database.DB.Where("device_type = ?", "UV").First(&deviceStatus).Error; err == nil {
+		deviceStatus.Status = "ON"
+		deviceStatus.Remaining = 0 // Backend doesn't track remaining, scheduler will turn off
+		deviceStatus.LastUpdated = time.Now()
+		database.DB.Save(&deviceStatus)
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"message":      "UV command sent",
 		"action_id":    action.ID,

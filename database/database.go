@@ -24,8 +24,14 @@ func InitDB(cfg *config.Config) {
 		dialector = postgres.Open(cfg.GetDSN())
 	}
 
+	// Set logger based on DB type (less verbose for remote DB)
+	logLevel := logger.Info
+	if cfg.DBType == "postgres" {
+		logLevel = logger.Warn // Only log warnings/errors for remote DB
+	}
+
 	DB, err = gorm.Open(dialector, &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Info),
+		Logger: logger.Default.LogMode(logLevel),
 	})
 
 	if err != nil {
