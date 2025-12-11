@@ -21,6 +21,9 @@ func InitScheduler() {
 	// Run every minute
 	Cron.AddFunc("0 * * * * *", checkSchedules)
 
+	// Check manual UV expiration every 10 seconds
+	Cron.AddFunc("*/10 * * * * *", checkManualUVExpiration)
+
 	Cron.Start()
 	log.Println("Scheduler started")
 }
@@ -223,7 +226,7 @@ func checkUVSchedules(dayName string, currentHour, currentMinute int) {
 			if database.DB.Where("device_type = ? AND trigger_source = ? AND status = ?", "UV", "SCHEDULE", "RUNNING").
 				Order("start_time DESC").
 				First(&runningSchedule).Error == nil {
-				
+
 				// Step 1: Send MQTT command FIRST (outside DB transaction)
 				if err := mqtt.PublishUVCommand("OFF", 0); err != nil {
 					log.Printf("Error turning OFF UV: %v", err)
@@ -233,7 +236,7 @@ func checkUVSchedules(dayName string, currentHour, currentMinute int) {
 					now := time.Now()
 					runningSchedule.EndTime = &now
 					database.DB.Save(&runningSchedule)
-					
+
 					database.DB.Model(&models.DeviceStatus{}).Where("device_type = ?", "UV").Updates(map[string]interface{}{
 						"status":       "OFF",
 						"remaining":    0,
@@ -243,6 +246,45 @@ func checkUVSchedules(dayName string, currentHour, currentMinute int) {
 				}
 			}
 		}
+	}
+}
+
+func checkManualUVExpiration() {
+	// Find running manual UV actions
+	var manualUV models.ActionHistory
+	err := database.DB.Where("device_type = ? AND trigger_source = ? AND status = ?", "UV", "MANUAL", "RUNNING").
+		Order("start_time DESC").
+		First(&manualUV).Error
+
+	if err != nil {
+		// No running manual UV found
+		return
+	}
+
+	// Check if manual UV has ended
+	if manualUV.EndTime != nil && time.Now().After(*manualUV.EndTime) {
+		log.Printf("Manual UV expired (Action ID: %d), sending OFF command", manualUV.ID)
+
+		// Send OFF command to ESP
+		if err := mqtt.PublishUVCommand("OFF", 0); err != nil {
+			log.Printf("Error sending UV OFF command: %v", err)
+			return
+		}
+
+		// Update action history
+		now := time.Now()
+		manualUV.Status = "SUCCESS"
+		manualUV.EndTime = &now
+		database.DB.Save(&manualUV)
+
+		// Update device status
+		database.DB.Model(&models.DeviceStatus{}).Where("device_type = ?", "UV").Updates(map[string]interface{}{
+			"status":       "OFF",
+			"remaining":    0,
+			"last_updated": now,
+		})
+
+		log.Printf("Manual UV turned OFF successfully")
 	}
 }
 

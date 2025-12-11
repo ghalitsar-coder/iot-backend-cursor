@@ -3,6 +3,7 @@ package mqtt
 import (
 	"crypto/tls"
 	"encoding/json"
+	"fmt"
 	"log"
 	"time"
 
@@ -47,8 +48,11 @@ type SensorData struct {
 }
 
 func InitMQTT(cfg *config.Config) {
+	brokerURL := cfg.GetMQTTBrokerURL()
+	log.Printf("🔌 Connecting to MQTT broker: %s (Client ID: %s)", brokerURL, cfg.MQTTClientID)
+
 	opts := mqtt.NewClientOptions()
-	opts.AddBroker(cfg.GetMQTTBrokerURL())
+	opts.AddBroker(brokerURL)
 	opts.SetClientID(cfg.MQTTClientID)
 	opts.SetKeepAlive(60 * time.Second)
 	opts.SetDefaultPublishHandler(messageHandler)
@@ -60,9 +64,13 @@ func InitMQTT(cfg *config.Config) {
 	// Set username and password if provided
 	if cfg.MQTTUser != "" {
 		opts.SetUsername(cfg.MQTTUser)
+		log.Printf("🔐 MQTT User: %s", cfg.MQTTUser)
 		if cfg.MQTTPass != "" {
 			opts.SetPassword(cfg.MQTTPass)
+			log.Printf("🔑 MQTT Password: [SET]")
 		}
+	} else {
+		log.Println("⚠️  MQTT User not set!")
 	}
 
 	// Configure TLS for secure connections (port 8883)
@@ -71,22 +79,25 @@ func InitMQTT(cfg *config.Config) {
 			InsecureSkipVerify: true, // Skip certificate verification (like ESP32)
 		}
 		opts.SetTLSConfig(tlsConfig)
-		log.Println("MQTT TLS enabled for secure connection")
+		log.Println("🔒 MQTT TLS enabled for secure connection")
 	}
 
 	Client = mqtt.NewClient(opts)
 
+	log.Println("⏳ Connecting to MQTT broker...")
 	if token := Client.Connect(); token.Wait() && token.Error() != nil {
-		log.Fatal("Failed to connect to MQTT broker:", token.Error())
+		log.Printf("❌ Failed to connect to MQTT broker: %v", token.Error())
+		log.Fatal("MQTT connection failed")
 	}
 
-	log.Println("Connected to MQTT broker")
+	log.Println("✅ Connected to MQTT broker successfully!")
 
 	// Subscribe to status topics
 	subscribeToTopics()
 }
 
 func subscribeToTopics() {
+	log.Println("📡 Subscribing to MQTT topics...")
 	topics := []string{
 		"aquarium/feeder/status",
 		"aquarium/uv/status",
@@ -96,11 +107,12 @@ func subscribeToTopics() {
 
 	for _, topic := range topics {
 		if token := Client.Subscribe(topic, 0, messageHandler); token.Wait() && token.Error() != nil {
-			log.Printf("Failed to subscribe to %s: %v", topic, token.Error())
+			log.Printf("❌ Failed to subscribe to %s: %v", topic, token.Error())
 		} else {
-			log.Printf("Subscribed to topic: %s", topic)
+			log.Printf("✅ Subscribed to topic: %s", topic)
 		}
 	}
+	log.Println("📡 All MQTT subscriptions completed!")
 }
 
 func messageHandler(client mqtt.Client, msg mqtt.Message) {
@@ -147,17 +159,11 @@ func handleUVStatus(payload []byte) {
 		return
 	}
 
-	// Update device status in database
-	var deviceStatus models.DeviceStatus
-	if err := database.DB.Where("device_type = ?", "UV").First(&deviceStatus).Error; err != nil {
-		log.Printf("Error finding UV status: %v", err)
-		return
-	}
+	log.Printf("[UV Status] Received from ESP: state=%s, remaining=%d", status.State, status.Remaining)
 
-	deviceStatus.Status = status.State
-	deviceStatus.Remaining = status.Remaining
-	deviceStatus.LastUpdated = time.Now()
-	database.DB.Save(&deviceStatus)
+	// Note: We don't update database here anymore to avoid conflict with scheduler
+	// Backend scheduler is the source of truth for UV state
+	// This is just for monitoring/logging purposes
 }
 
 func handleDeviceReport(payload []byte) {
@@ -227,6 +233,7 @@ func handleSensorData(payload []byte) {
 
 func PublishFeederCommand(dose int) error {
 	if MockMode {
+		log.Println("⚠️  MOCK MODE: Simulating feeder command")
 		return MockPublishFeederCommand(dose)
 	}
 
@@ -237,22 +244,32 @@ func PublishFeederCommand(dose int) error {
 
 	payload, err := json.Marshal(command)
 	if err != nil {
+		log.Printf("❌ Error marshaling feeder command: %v", err)
 		return err
+	}
+
+	log.Printf("📤 Publishing to aquarium/feeder/command: %s", string(payload))
+
+	if Client == nil || !Client.IsConnected() {
+		log.Println("❌ MQTT Client not connected!")
+		return fmt.Errorf("MQTT client not connected")
 	}
 
 	token := Client.Publish("aquarium/feeder/command", 0, false, payload)
 	token.Wait()
 
 	if token.Error() != nil {
+		log.Printf("❌ Failed to publish feeder command: %v", token.Error())
 		return token.Error()
 	}
 
-	log.Printf("Published feeder command: dose=%d", dose)
+	log.Printf("✅ Published feeder command: dose=%d", dose)
 	return nil
 }
 
 func PublishUVCommand(state string, durationSec int) error {
 	if MockMode {
+		log.Println("⚠️  MOCK MODE: Simulating UV command")
 		return MockPublishUVCommand(state, durationSec)
 	}
 
@@ -263,16 +280,25 @@ func PublishUVCommand(state string, durationSec int) error {
 
 	payload, err := json.Marshal(command)
 	if err != nil {
+		log.Printf("❌ Error marshaling UV command: %v", err)
 		return err
+	}
+
+	log.Printf("📤 Publishing to aquarium/uv/command: %s", string(payload))
+
+	if Client == nil || !Client.IsConnected() {
+		log.Println("❌ MQTT Client not connected!")
+		return fmt.Errorf("MQTT client not connected")
 	}
 
 	token := Client.Publish("aquarium/uv/command", 0, false, payload)
 	token.Wait()
 
 	if token.Error() != nil {
+		log.Printf("❌ Failed to publish UV command: %v", token.Error())
 		return token.Error()
 	}
 
-	log.Printf("Published UV command: state=%s, duration=%d", state, durationSec)
+	log.Printf("✅ Published UV command: state=%s, duration=%d", state, durationSec)
 	return nil
 }
