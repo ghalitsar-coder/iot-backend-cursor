@@ -7,19 +7,19 @@ import (
 )
 
 type Config struct {
-	ServerPort string
-	DBHost     string
-	DBPort     string
-	DBUser     string
-	DBPassword string
-	DBName     string
-	DBType     string // "postgres" or "sqlite"
-	MQTTBroker string
-	MQTTPort   string
-	MQTTUser   string
-	MQTTPass   string
+	ServerPort   string
+	DBHost       string
+	DBPort       string
+	DBUser       string
+	DBPassword   string
+	DBName       string
+	DBType       string // "postgres" or "sqlite"
+	MQTTBroker   string
+	MQTTPort     string
+	MQTTUser     string
+	MQTTPass     string
 	MQTTClientID string
-	DemoMode   bool   // Enable demo mode (no real MQTT connection)
+	DemoMode     bool // Enable demo mode (no real MQTT connection)
 }
 
 func LoadConfig() *Config {
@@ -27,7 +27,7 @@ func LoadConfig() *Config {
 	godotenv.Load()
 
 	demoMode := getEnv("DEMO_MODE", "false") == "true"
-	
+
 	config := &Config{
 		ServerPort:   getEnv("SERVER_PORT", "8080"),
 		DBHost:       getEnv("DB_HOST", "localhost"),
@@ -63,6 +63,9 @@ func (c *Config) GetDSN() string {
 }
 
 func (c *Config) GetMQTTBrokerURL() string {
+	// Use TLS for port 8883, TCP for others
+	if c.MQTTPort == "8883" {
+		return "tls://" + c.MQTTBroker + ":" + c.MQTTPort
+	}
 	return "tcp://" + c.MQTTBroker + ":" + c.MQTTPort
 }
-
