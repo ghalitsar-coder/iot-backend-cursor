@@ -1,6 +1,7 @@
 package mqtt
 
 import (
+	"crypto/tls"
 	"encoding/json"
 	"log"
 	"time"
@@ -62,6 +63,15 @@ func InitMQTT(cfg *config.Config) {
 		if cfg.MQTTPass != "" {
 			opts.SetPassword(cfg.MQTTPass)
 		}
+	}
+
+	// Configure TLS for secure connections (port 8883)
+	if cfg.MQTTPort == "8883" {
+		tlsConfig := &tls.Config{
+			InsecureSkipVerify: true, // Skip certificate verification (like ESP32)
+		}
+		opts.SetTLSConfig(tlsConfig)
+		log.Println("MQTT TLS enabled for secure connection")
 	}
 
 	Client = mqtt.NewClient(opts)
