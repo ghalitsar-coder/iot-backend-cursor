@@ -1,0 +1,29 @@
+nohup: ignoring input
+2026/01/03 11:04:36 ✅ Timezone set to Asia/Jakarta (WIB)
+2026/01/03 11:04:36 Database connected successfully
+
+2026/01/03 11:04:36 [32mC:/Users/ghali/go/pkg/mod/github.com/glebarez/sqlite@v1.10.0/migrator.go:32
+[0m[33m[0.571ms] [34;1m[rows:-][0m SELECT count(*) FROM sqlite_master WHERE type='table' AND name="pakan_schedules"
+
+2026/01/03 11:04:36 [32mC:/Users/ghali/go/pkg/mod/github.com/glebarez/sqlite@v1.10.0/migrator.go:103
+[0m[33m[0.000ms] [34;1m[rows:1][0m SELECT sql FROM sqlite_master WHERE type IN ("table","index") AND tbl_name = "pakan_schedules" AND sql IS NOT NULL order by type = "table" desc
+
+2026/01/03 11:04:36 [32mC:/Users/ghali/go/pkg/mod/github.com/glebarez/sqlite@v1.10.0/migrator.go:111
+[0m[33m[0.000ms] [34;1m[rows:-][0m SELECT * FROM `pakan_schedules` LIMIT 1
+
+2026/01/03 11:04:36 [32mC:/Users/ghali/go/pkg/mod/github.com/glebarez/sqlite@v1.10.0/migrator.go:32
+[0m[33m[0.000ms] [34;1m[rows:-][0m SELECT count(*) FROM sqlite_master WHERE type='table' AND name="uv_schedules"
+
+2026/01/03 11:04:36 [32mC:/Users/ghali/go/pkg/mod/github.com/glebarez/sqlite@v1.10.0/migrator.go:103
+[0m[33m[0.000ms] [34;1m[rows:1][0m SELECT sql FROM sqlite_master WHERE type IN ("table","index") AND tbl_name = "uv_schedules" AND sql IS NOT NULL order by type = "table" desc
+
+2026/01/03 11:04:36 [32mC:/Users/ghali/go/pkg/mod/github.com/glebarez/sqlite@v1.10.0/migrator.go:111
+[0m[33m[0.000ms] [34;1m[rows:-][0m SELECT * FROM `uv_schedules` LIMIT 1
+
+2026/01/03 11:04:36 [32mC:/Users/ghali/go/pkg/mod/github.com/glebarez/sqlite@v1.10.0/migrator.go:32
+[0m[33m[0.000ms] [34;1m[rows:-][0m SELECT count(*) FROM sqlite_master WHERE type='table' AND name="action_histories"
+
+2026/01/03 11:04:36 [32mC:/Users/ghali/go/pkg/mod/github.com/glebarez/sqlite@v1.10.0/migrator.go:103
+[0m[33m[0.000ms] [34;1m[rows:4][0m SELECT sql FROM sqlite_master WHERE type IN ("table","index") AND tbl_name = "action_histories" AND sql IS NOT NULL order by type = "table" desc
+2026/01/03 11:04:36 Failed to migrate database:invalid DDL
+exit status 1
